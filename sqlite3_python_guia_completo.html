@@ -1,0 +1,1327 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQLite3 com Python</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0d0f17;
+  --bg2:#131621;
+  --bg3:#1a1e2e;
+  --card:#1e2235;
+  --border:#2a2f47;
+  --accent:#4f8ef7;
+  --accent2:#7c3aed;
+  --green:#22c55e;
+  --orange:#f97316;
+  --red:#ef4444;
+  --yellow:#eab308;
+  --text:#e2e8f0;
+  --muted:#7c8db5;
+  --code-bg:#0f1117;
+}
+body{background:var(--bg);color:var(--text);font-family:'Sora',sans-serif;font-size:15px;line-height:1.7}
+a{color:var(--accent);text-decoration:none}
+
+/* HEADER */
+header{background:linear-gradient(135deg,#0d0f17 0%,#1a1e2e 50%,#0f1320 100%);border-bottom:1px solid var(--border);padding:0;position:sticky;top:0;z-index:100;backdrop-filter:blur(10px)}
+.header-inner{max-width:1200px;margin:0 auto;padding:0 2rem;display:flex;align-items:center;gap:2rem;height:60px}
+.logo{display:flex;align-items:center;gap:10px;font-size:1.1rem;font-weight:700;color:var(--text)}
+.logo-icon{width:32px;height:32px;background:var(--accent);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;color:#fff}
+nav{display:flex;gap:0.2rem;flex:1;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{background:none;border:none;color:var(--muted);font-family:'Sora',sans-serif;font-size:12px;padding:6px 10px;cursor:pointer;border-radius:6px;white-space:nowrap;transition:all .2s}
+nav button:hover{color:var(--text);background:var(--bg3)}
+nav button.active{color:var(--accent);background:rgba(79,142,247,.1)}
+.badge{background:var(--accent);color:#fff;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;margin-left:6px}
+
+/* LAYOUT */
+.layout{max-width:1200px;margin:0 auto;padding:2rem;display:grid;grid-template-columns:220px 1fr;gap:2rem}
+@media(max-width:768px){.layout{grid-template-columns:1fr}.sidebar{display:none}}
+
+/* SIDEBAR */
+.sidebar{position:sticky;top:80px;height:fit-content}
+.sidebar-section{margin-bottom:1.5rem}
+.sidebar-title{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600;margin-bottom:0.5rem;padding:0 0.5rem}
+.sidebar-item{display:block;padding:6px 10px;border-radius:6px;font-size:13px;color:var(--muted);cursor:pointer;transition:all .2s;border:none;background:none;width:100%;text-align:left;font-family:'Sora',sans-serif}
+.sidebar-item:hover{color:var(--text);background:var(--bg3)}
+.sidebar-item.active{color:var(--accent);background:rgba(79,142,247,.1)}
+
+/* MAIN */
+.main{min-width:0}
+.section{display:none}
+.section.active{display:block}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,var(--bg3),var(--card));border:1px solid var(--border);border-radius:16px;padding:2.5rem;margin-bottom:2rem;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-50px;right:-50px;width:200px;height:200px;background:radial-gradient(circle,rgba(79,142,247,.1),transparent 70%);border-radius:50%}
+.hero-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(79,142,247,.1);border:1px solid rgba(79,142,247,.3);color:var(--accent);font-size:12px;padding:4px 12px;border-radius:20px;margin-bottom:1rem;font-weight:600}
+.hero h1{font-size:2.2rem;font-weight:800;line-height:1.2;margin-bottom:0.8rem}
+.hero h1 span{color:var(--accent)}
+.hero p{color:var(--muted);max-width:600px;font-size:0.95rem}
+.hero-meta{display:flex;gap:1.5rem;margin-top:1.5rem;flex-wrap:wrap}
+.hero-stat{display:flex;align-items:center;gap:6px;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%}
+.dot.green{background:var(--green)}
+.dot.blue{background:var(--accent)}
+.dot.purple{background:var(--accent2)}
+
+/* CONTENT BLOCKS */
+.content-block{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem}
+.block-title{font-size:1.1rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:8px}
+.block-title .icon{font-size:1.2rem}
+h2.section-heading{font-size:1.4rem;font-weight:700;margin-bottom:1.5rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);color:var(--text)}
+h3.sub-heading{font-size:1rem;font-weight:600;margin:1.2rem 0 0.6rem;color:var(--text)}
+
+/* CODE BLOCKS */
+.code-wrap{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:0.8rem 0}
+.code-header{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.03)}
+.code-lang{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;font-weight:600;text-transform:uppercase}
+.copy-btn{background:var(--bg3);border:1px solid var(--border);color:var(--muted);font-size:11px;padding:3px 10px;border-radius:5px;cursor:pointer;font-family:'Sora',sans-serif;transition:all .2s}
+.copy-btn:hover{color:var(--text);border-color:var(--accent)}
+.copy-btn.copied{color:var(--green);border-color:var(--green)}
+pre{padding:1rem 1.2rem;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+pre::-webkit-scrollbar{height:4px}
+pre::-webkit-scrollbar-track{background:transparent}
+pre::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+code{font-family:'JetBrains Mono',monospace;font-size:13px;line-height:1.8}
+.kw{color:#c792ea}.fn{color:#82aaff}.str{color:#c3e88d}.cm{color:#546e7a;font-style:italic}.num{color:#f78c6c}.op{color:#89ddff}.cls{color:#ffcb6b}.tp{color:#4fc1ff}.pn{color:#e2e8f0}
+
+/* INLINE CODE */
+.ic{background:var(--code-bg);border:1px solid var(--border);padding:1px 6px;border-radius:4px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#c3e88d}
+
+/* CARDS GRID */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1rem;margin:1rem 0}
+.card{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:1.2rem;transition:border-color .2s}
+.card:hover{border-color:var(--accent)}
+.card-icon{font-size:1.5rem;margin-bottom:0.6rem}
+.card h4{font-size:0.9rem;font-weight:600;margin-bottom:0.4rem}
+.card p{font-size:12px;color:var(--muted);line-height:1.5}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;margin:0.8rem 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{background:var(--bg3);padding:8px 12px;text-align:left;font-weight:600;font-size:12px;color:var(--muted);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.5px}
+td{padding:8px 12px;border-bottom:1px solid rgba(42,47,71,.5);vertical-align:top}
+tr:hover td{background:rgba(255,255,255,.02)}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:4px;font-weight:600;font-family:'JetBrains Mono',monospace}
+.tag.green{background:rgba(34,197,94,.1);color:var(--green);border:1px solid rgba(34,197,94,.2)}
+.tag.blue{background:rgba(79,142,247,.1);color:var(--accent);border:1px solid rgba(79,142,247,.2)}
+.tag.purple{background:rgba(124,58,237,.1);color:#a78bfa;border:1px solid rgba(124,58,237,.2)}
+.tag.orange{background:rgba(249,115,22,.1);color:var(--orange);border:1px solid rgba(249,115,22,.2)}
+.tag.red{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+
+/* ALERTS */
+.alert{display:flex;gap:10px;padding:12px 14px;border-radius:8px;margin:0.8rem 0;font-size:13px}
+.alert.info{background:rgba(79,142,247,.08);border:1px solid rgba(79,142,247,.2);color:#93c5fd}
+.alert.warn{background:rgba(234,179,8,.08);border:1px solid rgba(234,179,8,.2);color:#fde047}
+.alert.success{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.2);color:#86efac}
+.alert.danger{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);color:#fca5a5}
+.alert-icon{font-size:1rem;flex-shrink:0;margin-top:1px}
+
+/* STEPS */
+.steps{counter-reset:step;display:flex;flex-direction:column;gap:0.8rem}
+.step{display:flex;gap:1rem;align-items:flex-start}
+.step-num{width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:2px}
+.step-content h4{font-size:0.9rem;font-weight:600;margin-bottom:4px}
+.step-content p{font-size:13px;color:var(--muted)}
+
+/* INTERACTIVE DEMO */
+.demo-area{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:1.2rem;margin-top:1rem}
+.demo-label{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:0.6rem;font-weight:600}
+.demo-input{width:100%;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 12px;border-radius:6px;font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;transition:border-color .2s}
+.demo-input:focus{border-color:var(--accent)}
+.demo-btn{background:var(--accent);border:none;color:#fff;padding:7px 16px;border-radius:6px;font-family:'Sora',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .2s;margin-top:0.6rem}
+.demo-btn:hover{opacity:.85}
+.demo-output{margin-top:0.8rem;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:12px;min-height:40px;color:var(--green);display:none}
+.demo-output.show{display:block}
+
+/* TAGS ROW */
+.tags-row{display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:0.8rem}
+
+/* PROGRESS BAR (complexity) */
+.level{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:0.5rem}
+.level-bar{flex:1;height:4px;background:var(--bg3);border-radius:2px;overflow:hidden}
+.level-fill{height:100%;border-radius:2px;transition:width .8s ease}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">db</div>
+      <span>SQLite3 <span style="color:var(--muted);font-weight:300">com Python</span></span>
+    </div>
+    <nav id="mainNav">
+      <button class="active" onclick="showSection('inicio',this)">Início</button>
+      <button onclick="showSection('instalacao',this)">Instalação</button>
+      <button onclick="showSection('conexao',this)">Conexão</button>
+      <button onclick="showSection('tabelas',this)">Tabelas</button>
+      <button onclick="showSection('crud',this)">CRUD</button>
+      <button onclick="showSection('input',this)">Via Input</button>
+      <button onclick="showSection('consultas',this)">Consultas</button>
+      <button onclick="showSection('avancado',this)">Avançado<span class="badge">+</span></button>
+      <button onclick="showSection('erros',this)">Erros</button>
+      <button onclick="showSection('projeto',this)">Projeto</button>
+    </nav>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-section" id="sidebarContent">
+      <div class="sidebar-title">Conteúdo</div>
+      <button class="sidebar-item active" onclick="showSection('inicio',null)">Visão Geral</button>
+      <button class="sidebar-item" onclick="showSection('instalacao',null)">Instalação & Setup</button>
+      <button class="sidebar-item" onclick="showSection('conexao',null)">Conexão ao Banco</button>
+      <button class="sidebar-item" onclick="showSection('tabelas',null)">Criar Tabelas</button>
+      <button class="sidebar-item" onclick="showSection('crud',null)">INSERT / UPDATE / DELETE</button>
+      <button class="sidebar-item" onclick="showSection('input',null)">Dados via Input</button>
+      <button class="sidebar-item" onclick="showSection('consultas',null)">SELECT & Filtros</button>
+      <button class="sidebar-item" onclick="showSection('avancado',null)">Recursos Avançados</button>
+      <button class="sidebar-item" onclick="showSection('erros',null)">Tratamento de Erros</button>
+      <button class="sidebar-item" onclick="showSection('projeto',null)">Projeto Completo</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <!-- INÍCIO -->
+    <section id="inicio" class="section active">
+      <div class="hero">
+        <div class="hero-tag">📦 Módulo Nativo do Python</div>
+        <h1>SQLite3 com <span>Python</span><br>Do Básico ao Avançado</h1>
+        <p>Aprenda a usar bancos de dados SQLite3 com Python — desde a conexão inicial até queries avançadas, tudo com exemplos práticos e código pronto para usar.</p>
+        <div class="hero-meta">
+          <div class="hero-stat"><div class="dot green"></div> Sem instalação extra</div>
+          <div class="hero-stat"><div class="dot blue"></div> Banco local em arquivo</div>
+          <div class="hero-stat"><div class="dot purple"></div> Ideal para projetos pessoais</div>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card"><div class="card-icon">🔌</div><h4>Conexão simples</h4><p>Cria ou abre um banco de dados com apenas uma linha de código.</p></div>
+        <div class="card"><div class="card-icon">🗄️</div><h4>Arquivo local</h4><p>O banco fica salvo num arquivo <span class="ic">.db</span> direto na sua pasta.</p></div>
+        <div class="card"><div class="card-icon">⚡</div><h4>Zero dependências</h4><p>O módulo <span class="ic">sqlite3</span> já vem instalado com Python 3.x.</p></div>
+        <div class="card"><div class="card-icon">🛡️</div><h4>Seguro contra SQL Injection</h4><p>Use parâmetros <span class="ic">?</span> para inserir dados com segurança.</p></div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🗺️</span> O que você vai aprender</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tópico</th><th>O que cobre</th><th>Nível</th></tr></thead>
+            <tbody>
+              <tr><td>Conexão & Cursor</td><td>Conectar, criar cursor, fechar conexão</td><td><span class="tag green">Básico</span></td></tr>
+              <tr><td>Criar Tabelas</td><td>CREATE TABLE, tipos de dados, constraints</td><td><span class="tag green">Básico</span></td></tr>
+              <tr><td>CRUD</td><td>INSERT, SELECT, UPDATE, DELETE</td><td><span class="tag blue">Intermediário</span></td></tr>
+              <tr><td>Input do Usuário</td><td>Salvar e buscar dados via input()</td><td><span class="tag blue">Intermediário</span></td></tr>
+              <tr><td>Consultas avançadas</td><td>WHERE, ORDER BY, JOIN, GROUP BY</td><td><span class="tag purple">Avançado</span></td></tr>
+              <tr><td>Transactions</td><td>commit, rollback, context manager</td><td><span class="tag purple">Avançado</span></td></tr>
+              <tr><td>Tratamento de erros</td><td>try/except com sqlite3.Error</td><td><span class="tag orange">Extra</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔄</span> Fluxo básico de uso</div>
+        <div class="steps">
+          <div class="step"><div class="step-num">1</div><div class="step-content"><h4>Importar e conectar</h4><p>Use <span class="ic">sqlite3.connect("banco.db")</span> — cria o arquivo se não existir.</p></div></div>
+          <div class="step"><div class="step-num">2</div><div class="step-content"><h4>Criar um cursor</h4><p>O cursor é o objeto que executa os comandos SQL.</p></div></div>
+          <div class="step"><div class="step-num">3</div><div class="step-content"><h4>Executar SQL</h4><p>Use <span class="ic">cursor.execute()</span> para rodar qualquer comando SQL.</p></div></div>
+          <div class="step"><div class="step-num">4</div><div class="step-content"><h4>Commit</h4><p>Para INSERT/UPDATE/DELETE, confirme com <span class="ic">conn.commit()</span>.</p></div></div>
+          <div class="step"><div class="step-num">5</div><div class="step-content"><h4>Fechar conexão</h4><p>Sempre feche com <span class="ic">conn.close()</span> ao terminar.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INSTALAÇÃO -->
+    <section id="instalacao" class="section">
+      <h2 class="section-heading">Instalação & Setup</h2>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">✅</span> Não precisa instalar nada!</div>
+        <p style="color:var(--muted);font-size:14px;margin-bottom:1rem">O <span class="ic">sqlite3</span> já vem incluído no Python 3.x. Basta importar diretamente:</p>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3
+
+<span class="cm"># Verificar a versão do SQLite</span>
+<span class="fn">print</span>(sqlite3.version)         <span class="cm"># versão do módulo Python</span>
+<span class="fn">print</span>(sqlite3.sqlite_version)  <span class="cm"># versão do SQLite instalado</span></code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🛠️</span> Ferramentas recomendadas</div>
+        <div class="cards">
+          <div class="card"><div class="card-icon">🔍</div><h4>DB Browser for SQLite</h4><p>Interface visual gratuita para explorar bancos .db. Ótimo para depurar.</p></div>
+          <div class="card"><div class="card-icon">💻</div><h4>VS Code + SQLite Viewer</h4><p>Extensão para visualizar arquivos .db direto no editor.</p></div>
+          <div class="card"><div class="card-icon">🐍</div><h4>Python 3.6+</h4><p>Qualquer versão moderna do Python já inclui o sqlite3.</p></div>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">📋</span> Tipos de dados SQLite</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tipo SQLite</th><th>Equivalente Python</th><th>Descrição</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tag blue">INTEGER</span></td><td><span class="ic">int</span></td><td>Números inteiros (1, 2, 42...)</td></tr>
+              <tr><td><span class="tag green">TEXT</span></td><td><span class="ic">str</span></td><td>Textos e strings</td></tr>
+              <tr><td><span class="tag orange">REAL</span></td><td><span class="ic">float</span></td><td>Números decimais (3.14, 9.99...)</td></tr>
+              <tr><td><span class="tag purple">BLOB</span></td><td><span class="ic">bytes</span></td><td>Dados binários (imagens, arquivos)</td></tr>
+              <tr><td><span class="tag red">NULL</span></td><td><span class="ic">None</span></td><td>Valor nulo/ausente</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONEXÃO -->
+    <section id="conexao" class="section">
+      <h2 class="section-heading">Conexão ao Banco de Dados</h2>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔌</span> Conectar e criar banco</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3
+
+<span class="cm"># Cria o arquivo banco.db (se não existir) e conecta</span>
+conn = sqlite3.<span class="fn">connect</span>(<span class="str">"banco.db"</span>)
+
+<span class="cm"># Banco em memória (desaparece ao fechar)</span>
+conn_mem = sqlite3.<span class="fn">connect</span>(<span class="str">":memory:"</span>)
+
+<span class="cm"># Criar cursor (objeto que executa SQL)</span>
+cursor = conn.<span class="fn">cursor</span>()
+
+<span class="fn">print</span>(<span class="str">"Banco conectado com sucesso!"</span>)</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🏆</span> Jeito recomendado: with (context manager)</div>
+        <div class="alert info"><span class="alert-icon">ℹ️</span> Usando <span class="ic">with</span>, o Python faz o commit automaticamente e fecha a conexão corretamente, mesmo se ocorrer erro.</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3
+
+<span class="kw">with</span> sqlite3.<span class="fn">connect</span>(<span class="str">"banco.db"</span>) <span class="kw">as</span> conn:
+    cursor = conn.<span class="fn">cursor</span>()
+    cursor.<span class="fn">execute</span>(<span class="str">"SELECT sqlite_version()"</span>)
+    versao = cursor.<span class="fn">fetchone</span>()
+    <span class="fn">print</span>(<span class="str">f"Versão SQLite: </span>{versao[<span class="num">0</span>]}<span class="str">"</span>)
+<span class="cm"># Conexão fechada automaticamente aqui</span></code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">⚙️</span> Configurações úteis da conexão</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3
+
+conn = sqlite3.<span class="fn">connect</span>(<span class="str">"banco.db"</span>)
+
+<span class="cm"># Habilitar chaves estrangeiras (desativado por padrão!)</span>
+conn.<span class="fn">execute</span>(<span class="str">"PRAGMA foreign_keys = ON"</span>)
+
+<span class="cm"># Retornar linhas como dicionário (Row Factory)</span>
+conn.row_factory = sqlite3.Row
+
+<span class="cm"># Timeout para esperar banco bloqueado (segundos)</span>
+conn = sqlite3.<span class="fn">connect</span>(<span class="str">"banco.db"</span>, timeout=<span class="num">10</span>)
+
+cursor = conn.<span class="fn">cursor</span>()
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT 'Funcionando!' as status"</span>)
+linha = cursor.<span class="fn">fetchone</span>()
+<span class="fn">print</span>(linha[<span class="str">"status"</span>])  <span class="cm"># acesso por nome com Row Factory</span>
+
+conn.<span class="fn">close</span>()</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABELAS -->
+    <section id="tabelas" class="section">
+      <h2 class="section-heading">Criar e Gerenciar Tabelas</h2>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">📐</span> CREATE TABLE básico</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3
+
+conn = sqlite3.<span class="fn">connect</span>(<span class="str">"banco.db"</span>)
+cursor = conn.<span class="fn">cursor</span>()
+
+<span class="cm"># Criar tabela de usuários</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    CREATE TABLE IF NOT EXISTS usuarios (
+        id      INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome    TEXT    NOT NULL,
+        email   TEXT    UNIQUE NOT NULL,
+        idade   INTEGER,
+        saldo   REAL    DEFAULT 0.0,
+        ativo   INTEGER DEFAULT 1
+    )
+"""</span>)
+
+conn.<span class="fn">commit</span>()
+<span class="fn">print</span>(<span class="str">"Tabela criada!"</span>)
+conn.<span class="fn">close</span>()</code></pre>
+        </div>
+        <div class="alert success" style="margin-top:0.8rem"><span class="alert-icon">✅</span> Sempre use <span class="ic">IF NOT EXISTS</span> para não dar erro se a tabela já existir.</div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔑</span> Constraints (restrições)</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Constraint</th><th>Função</th><th>Exemplo</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tag blue">PRIMARY KEY</span></td><td>Identificador único da linha</td><td><span class="ic">id INTEGER PRIMARY KEY</span></td></tr>
+              <tr><td><span class="tag green">AUTOINCREMENT</span></td><td>Incrementa ID automaticamente</td><td><span class="ic">id INTEGER PRIMARY KEY AUTOINCREMENT</span></td></tr>
+              <tr><td><span class="tag orange">NOT NULL</span></td><td>Campo obrigatório</td><td><span class="ic">nome TEXT NOT NULL</span></td></tr>
+              <tr><td><span class="tag purple">UNIQUE</span></td><td>Valor único na tabela</td><td><span class="ic">email TEXT UNIQUE</span></td></tr>
+              <tr><td><span class="tag red">DEFAULT</span></td><td>Valor padrão se não informado</td><td><span class="ic">ativo INTEGER DEFAULT 1</span></td></tr>
+              <tr><td><span class="tag blue">FOREIGN KEY</span></td><td>Referencia outra tabela</td><td><span class="ic">FOREIGN KEY(user_id) REFERENCES usuarios(id)</span></td></tr>
+              <tr><td><span class="tag orange">CHECK</span></td><td>Validação de valor</td><td><span class="ic">CHECK(idade >= 0)</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔗</span> Tabela com FOREIGN KEY</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># Tabela de pedidos referenciando usuários</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    CREATE TABLE IF NOT EXISTS pedidos (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        usuario_id  INTEGER NOT NULL,
+        produto     TEXT    NOT NULL,
+        valor       REAL    NOT NULL,
+        data        TEXT    DEFAULT (date('now')),
+        FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+            ON DELETE CASCADE
+    )
+"""</span>)
+conn.<span class="fn">commit</span>()</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔧</span> Alterar e remover tabelas</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># Adicionar coluna</span>
+cursor.<span class="fn">execute</span>(<span class="str">"ALTER TABLE usuarios ADD COLUMN telefone TEXT"</span>)
+
+<span class="cm"># Renomear tabela</span>
+cursor.<span class="fn">execute</span>(<span class="str">"ALTER TABLE usuarios RENAME TO clientes"</span>)
+
+<span class="cm"># Remover tabela</span>
+cursor.<span class="fn">execute</span>(<span class="str">"DROP TABLE IF EXISTS pedidos"</span>)
+
+<span class="cm"># Listar todas as tabelas do banco</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT name FROM sqlite_master WHERE type='table'"</span>)
+tabelas = cursor.<span class="fn">fetchall</span>()
+<span class="kw">for</span> t <span class="kw">in</span> tabelas:
+    <span class="fn">print</span>(t[<span class="num">0</span>])
+
+<span class="cm"># Ver estrutura de uma tabela</span>
+cursor.<span class="fn">execute</span>(<span class="str">"PRAGMA table_info(usuarios)"</span>)
+<span class="kw">for</span> col <span class="kw">in</span> cursor.<span class="fn">fetchall</span>():
+    <span class="fn">print</span>(col)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- CRUD -->
+    <section id="crud" class="section">
+      <h2 class="section-heading">CRUD — INSERT, SELECT, UPDATE, DELETE</h2>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">➕</span> INSERT — Inserir dados</div>
+        <div class="alert warn"><span class="alert-icon">⚠️</span> Nunca use f-strings ou concatenação para inserir valores do usuário. Use sempre <span class="ic">?</span> ou <span class="ic">:nome</span> para evitar SQL Injection!</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># Inserir um registro (com parâmetros ? — SEGURO)</span>
+cursor.<span class="fn">execute</span>(
+    <span class="str">"INSERT INTO usuarios (nome, email, idade) VALUES (?, ?, ?)"</span>,
+    (<span class="str">"João Silva"</span>, <span class="str">"joao@email.com"</span>, <span class="num">28</span>)
+)
+conn.<span class="fn">commit</span>()
+
+<span class="cm"># Pegar o ID do último registro inserido</span>
+ultimo_id = cursor.lastrowid
+<span class="fn">print</span>(<span class="str">f"Inserido com ID: </span>{ultimo_id}<span class="str">"</span>)
+
+<span class="cm"># Inserir com parâmetros nomeados (:nome)</span>
+cursor.<span class="fn">execute</span>(
+    <span class="str">"INSERT INTO usuarios (nome, email) VALUES (:nome, :email)"</span>,
+    {<span class="str">"nome"</span>: <span class="str">"Maria"</span>, <span class="str">"email"</span>: <span class="str">"maria@email.com"</span>}
+)
+
+<span class="cm"># Inserir múltiplos registros de uma vez</span>
+dados = [
+    (<span class="str">"Carlos"</span>, <span class="str">"carlos@email.com"</span>, <span class="num">32</span>),
+    (<span class="str">"Ana"</span>,    <span class="str">"ana@email.com"</span>,    <span class="num">25</span>),
+    (<span class="str">"Pedro"</span>,  <span class="str">"pedro@email.com"</span>,  <span class="num">40</span>),
+]
+cursor.<span class="fn">executemany</span>(
+    <span class="str">"INSERT INTO usuarios (nome, email, idade) VALUES (?, ?, ?)"</span>,
+    dados
+)
+conn.<span class="fn">commit</span>()
+<span class="fn">print</span>(<span class="str">f"</span>{cursor.rowcount}<span class="str"> registros inseridos"</span>)</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔍</span> SELECT — Buscar dados</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># Buscar todos os registros</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios"</span>)
+todos = cursor.<span class="fn">fetchall</span>()
+<span class="kw">for</span> u <span class="kw">in</span> todos:
+    <span class="fn">print</span>(u)
+
+<span class="cm"># Buscar apenas um registro</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE id = ?"</span>, (<span class="num">1</span>,))
+usuario = cursor.<span class="fn">fetchone</span>()
+<span class="fn">print</span>(usuario)
+
+<span class="cm"># Buscar com filtro e ordenação</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    SELECT nome, email, idade
+    FROM usuarios
+    WHERE idade > ?
+    ORDER BY nome ASC
+    LIMIT 10
+"""</span>, (<span class="num">18</span>,))
+resultado = cursor.<span class="fn">fetchall</span>()
+
+<span class="cm"># Iterar com fetchmany (economiza memória)</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios"</span>)
+<span class="kw">while</span> <span class="tp">True</span>:
+    lote = cursor.<span class="fn">fetchmany</span>(<span class="num">100</span>)
+    <span class="kw">if not</span> lote:
+        <span class="kw">break</span>
+    <span class="kw">for</span> linha <span class="kw">in</span> lote:
+        <span class="fn">print</span>(linha)</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">✏️</span> UPDATE — Atualizar dados</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># Atualizar um campo</span>
+cursor.<span class="fn">execute</span>(
+    <span class="str">"UPDATE usuarios SET idade = ? WHERE id = ?"</span>,
+    (<span class="num">30</span>, <span class="num">1</span>)
+)
+conn.<span class="fn">commit</span>()
+<span class="fn">print</span>(<span class="str">f"</span>{cursor.rowcount}<span class="str"> linha(s) atualizada(s)"</span>)
+
+<span class="cm"># Atualizar múltiplos campos</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    UPDATE usuarios
+    SET nome = ?, email = ?, ativo = ?
+    WHERE id = ?
+"""</span>, (<span class="str">"João Santos"</span>, <span class="str">"joaos@email.com"</span>, <span class="num">1</span>, <span class="num">1</span>))
+conn.<span class="fn">commit</span>()
+
+<span class="cm"># Atualizar todos que atendem condição</span>
+cursor.<span class="fn">execute</span>(
+    <span class="str">"UPDATE usuarios SET ativo = 0 WHERE idade < ?"</span>,
+    (<span class="num">18</span>,)
+)
+conn.<span class="fn">commit</span>()</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🗑️</span> DELETE — Remover dados</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># Deletar por ID</span>
+cursor.<span class="fn">execute</span>(<span class="str">"DELETE FROM usuarios WHERE id = ?"</span>, (<span class="num">5</span>,))
+conn.<span class="fn">commit</span>()
+
+<span class="cm"># Deletar com condição</span>
+cursor.<span class="fn">execute</span>(<span class="str">"DELETE FROM usuarios WHERE ativo = 0"</span>)
+conn.<span class="fn">commit</span>()
+<span class="fn">print</span>(<span class="str">f"</span>{cursor.rowcount}<span class="str"> registros removidos"</span>)
+
+<span class="cm"># Limpar TODA a tabela (sem apagar a estrutura)</span>
+cursor.<span class="fn">execute</span>(<span class="str">"DELETE FROM usuarios"</span>)
+conn.<span class="fn">commit</span>()
+
+<span class="cm"># Verificar se o registro existe antes de deletar</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT COUNT(*) FROM usuarios WHERE id = ?"</span>, (<span class="num">99</span>,))
+existe = cursor.<span class="fn">fetchone</span>()[<span class="num">0</span>]
+<span class="kw">if</span> existe:
+    cursor.<span class="fn">execute</span>(<span class="str">"DELETE FROM usuarios WHERE id = ?"</span>, (<span class="num">99</span>,))
+    conn.<span class="fn">commit</span>()
+<span class="kw">else</span>:
+    <span class="fn">print</span>(<span class="str">"Usuário não encontrado"</span>)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- INPUT -->
+    <section id="input" class="section">
+      <h2 class="section-heading">Dados via Input do Usuário</h2>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">⌨️</span> Salvar dados digitados pelo usuário</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3
+
+<span class="kw">def</span> <span class="fn">cadastrar_usuario</span>():
+    conn = sqlite3.<span class="fn">connect</span>(<span class="str">"banco.db"</span>)
+    cursor = conn.<span class="fn">cursor</span>()
+
+    <span class="fn">print</span>(<span class="str">"\n=== CADASTRO DE USUÁRIO ==="</span>)
+    nome  = <span class="fn">input</span>(<span class="str">"Nome: "</span>).<span class="fn">strip</span>()
+    email = <span class="fn">input</span>(<span class="str">"Email: "</span>).<span class="fn">strip</span>()
+
+    <span class="kw">while True</span>:
+        <span class="kw">try</span>:
+            idade = <span class="fn">int</span>(<span class="fn">input</span>(<span class="str">"Idade: "</span>))
+            <span class="kw">break</span>
+        <span class="kw">except</span> <span class="cls">ValueError</span>:
+            <span class="fn">print</span>(<span class="str">"Digite um número válido!"</span>)
+
+    <span class="kw">try</span>:
+        cursor.<span class="fn">execute</span>(
+            <span class="str">"INSERT INTO usuarios (nome, email, idade) VALUES (?, ?, ?)"</span>,
+            (nome, email, idade)
+        )
+        conn.<span class="fn">commit</span>()
+        <span class="fn">print</span>(<span class="str">f"✅ Usuário '</span>{nome}<span class="str">' cadastrado! ID: </span>{cursor.lastrowid}<span class="str">"</span>)
+    <span class="kw">except</span> sqlite3.<span class="cls">IntegrityError</span>:
+        <span class="fn">print</span>(<span class="str">"❌ Email já cadastrado!"</span>)
+    <span class="kw">finally</span>:
+        conn.<span class="fn">close</span>()
+
+<span class="fn">cadastrar_usuario</span>()</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔎</span> Buscar dados por input</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">def</span> <span class="fn">buscar_usuario</span>():
+    conn = sqlite3.<span class="fn">connect</span>(<span class="str">"banco.db"</span>)
+    cursor = conn.<span class="fn">cursor</span>()
+
+    <span class="fn">print</span>(<span class="str">"\n=== BUSCAR USUÁRIO ==="</span>)
+    <span class="fn">print</span>(<span class="str">"1. Buscar por ID"</span>)
+    <span class="fn">print</span>(<span class="str">"2. Buscar por nome"</span>)
+    <span class="fn">print</span>(<span class="str">"3. Buscar por email"</span>)
+    opcao = <span class="fn">input</span>(<span class="str">"Opção: "</span>)
+
+    <span class="kw">if</span> opcao == <span class="str">"1"</span>:
+        id_busca = <span class="fn">int</span>(<span class="fn">input</span>(<span class="str">"ID: "</span>))
+        cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE id = ?"</span>, (id_busca,))
+
+    <span class="kw">elif</span> opcao == <span class="str">"2"</span>:
+        nome = <span class="fn">input</span>(<span class="str">"Nome (parcial): "</span>)
+        <span class="cm"># % = qualquer coisa (busca parcial)</span>
+        cursor.<span class="fn">execute</span>(
+            <span class="str">"SELECT * FROM usuarios WHERE nome LIKE ?"</span>,
+            (<span class="str">f"%</span>{nome}<span class="str">%"</span>,)
+        )
+
+    <span class="kw">elif</span> opcao == <span class="str">"3"</span>:
+        email = <span class="fn">input</span>(<span class="str">"Email: "</span>)
+        cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE email = ?"</span>, (email,))
+
+    resultados = cursor.<span class="fn">fetchall</span>()
+
+    <span class="kw">if</span> resultados:
+        <span class="kw">for</span> r <span class="kw">in</span> resultados:
+            <span class="fn">print</span>(<span class="str">f"ID: </span>{r[<span class="num">0</span>]}<span class="str"> | Nome: </span>{r[<span class="num">1</span>]}<span class="str"> | Email: </span>{r[<span class="num">2</span>]}<span class="str"> | Idade: </span>{r[<span class="num">3</span>]}<span class="str">"</span>)
+    <span class="kw">else</span>:
+        <span class="fn">print</span>(<span class="str">"Nenhum usuário encontrado."</span>)
+
+    conn.<span class="fn">close</span>()
+
+<span class="fn">buscar_usuario</span>()</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🖥️</span> Menu interativo completo via terminal</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3
+
+<span class="kw">def</span> <span class="fn">iniciar_banco</span>():
+    conn = sqlite3.<span class="fn">connect</span>(<span class="str">"agenda.db"</span>)
+    conn.<span class="fn">execute</span>(<span class="str">"""
+        CREATE TABLE IF NOT EXISTS contatos (
+            id     INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome   TEXT NOT NULL,
+            fone   TEXT,
+            email  TEXT
+        )
+    """</span>)
+    conn.<span class="fn">commit</span>()
+    <span class="kw">return</span> conn
+
+<span class="kw">def</span> <span class="fn">menu</span>():
+    conn = <span class="fn">iniciar_banco</span>()
+    cursor = conn.<span class="fn">cursor</span>()
+
+    <span class="kw">while True</span>:
+        <span class="fn">print</span>(<span class="str">"\n📒 AGENDA DE CONTATOS"</span>)
+        <span class="fn">print</span>(<span class="str">"1. Adicionar contato"</span>)
+        <span class="fn">print</span>(<span class="str">"2. Listar contatos"</span>)
+        <span class="fn">print</span>(<span class="str">"3. Buscar contato"</span>)
+        <span class="fn">print</span>(<span class="str">"4. Atualizar contato"</span>)
+        <span class="fn">print</span>(<span class="str">"5. Remover contato"</span>)
+        <span class="fn">print</span>(<span class="str">"0. Sair"</span>)
+        op = <span class="fn">input</span>(<span class="str">"Escolha: "</span>)
+
+        <span class="kw">if</span> op == <span class="str">"1"</span>:
+            nome  = <span class="fn">input</span>(<span class="str">"Nome: "</span>)
+            fone  = <span class="fn">input</span>(<span class="str">"Fone: "</span>)
+            email = <span class="fn">input</span>(<span class="str">"Email: "</span>)
+            cursor.<span class="fn">execute</span>(
+                <span class="str">"INSERT INTO contatos (nome,fone,email) VALUES(?,?,?)"</span>,
+                (nome, fone, email)
+            )
+            conn.<span class="fn">commit</span>()
+            <span class="fn">print</span>(<span class="str">"✅ Contato salvo!"</span>)
+
+        <span class="kw">elif</span> op == <span class="str">"2"</span>:
+            cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM contatos ORDER BY nome"</span>)
+            <span class="kw">for</span> c <span class="kw">in</span> cursor.<span class="fn">fetchall</span>():
+                <span class="fn">print</span>(<span class="str">f"[</span>{c[<span class="num">0</span>]}<span class="str">] </span>{c[<span class="num">1</span>]}<span class="str"> | </span>{c[<span class="num">2</span>]}<span class="str"> | </span>{c[<span class="num">3</span>]}<span class="str">"</span>)
+
+        <span class="kw">elif</span> op == <span class="str">"3"</span>:
+            termo = <span class="fn">input</span>(<span class="str">"Buscar por nome: "</span>)
+            cursor.<span class="fn">execute</span>(
+                <span class="str">"SELECT * FROM contatos WHERE nome LIKE ?"</span>,
+                (<span class="str">f"%</span>{termo}<span class="str">%"</span>,)
+            )
+            <span class="kw">for</span> c <span class="kw">in</span> cursor.<span class="fn">fetchall</span>():
+                <span class="fn">print</span>(<span class="str">f"[</span>{c[<span class="num">0</span>]}<span class="str">] </span>{c[<span class="num">1</span>]}<span class="str"> | </span>{c[<span class="num">2</span>]}<span class="str"> | </span>{c[<span class="num">3</span>]}<span class="str">"</span>)
+
+        <span class="kw">elif</span> op == <span class="str">"4"</span>:
+            id_c  = <span class="fn">int</span>(<span class="fn">input</span>(<span class="str">"ID do contato: "</span>))
+            nome  = <span class="fn">input</span>(<span class="str">"Novo nome: "</span>)
+            fone  = <span class="fn">input</span>(<span class="str">"Novo fone: "</span>)
+            email = <span class="fn">input</span>(<span class="str">"Novo email: "</span>)
+            cursor.<span class="fn">execute</span>(
+                <span class="str">"UPDATE contatos SET nome=?,fone=?,email=? WHERE id=?"</span>,
+                (nome, fone, email, id_c)
+            )
+            conn.<span class="fn">commit</span>()
+            <span class="fn">print</span>(<span class="str">"✅ Atualizado!"</span>)
+
+        <span class="kw">elif</span> op == <span class="str">"5"</span>:
+            id_c = <span class="fn">int</span>(<span class="fn">input</span>(<span class="str">"ID a remover: "</span>))
+            cursor.<span class="fn">execute</span>(<span class="str">"DELETE FROM contatos WHERE id = ?"</span>, (id_c,))
+            conn.<span class="fn">commit</span>()
+            <span class="fn">print</span>(<span class="str">"🗑️ Removido!"</span>)
+
+        <span class="kw">elif</span> op == <span class="str">"0"</span>:
+            conn.<span class="fn">close</span>()
+            <span class="fn">print</span>(<span class="str">"Até logo!"</span>)
+            <span class="kw">break</span>
+
+<span class="fn">menu</span>()</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONSULTAS -->
+    <section id="consultas" class="section">
+      <h2 class="section-heading">Consultas SQL — SELECT Avançado</h2>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔍</span> WHERE — filtros</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># Operadores de comparação</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE idade >= 18 AND ativo = 1"</span>)
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE nome != 'admin'"</span>)
+
+<span class="cm"># BETWEEN (intervalo)</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE idade BETWEEN 20 AND 30"</span>)
+
+<span class="cm"># IN (lista de valores)</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE id IN (1, 3, 5)"</span>)
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE cidade IN (?, ?, ?)"</span>,
+    (<span class="str">"SP"</span>, <span class="str">"RJ"</span>, <span class="str">"MG"</span>))
+
+<span class="cm"># LIKE (busca parcial por texto)</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE nome LIKE 'Jo%'"</span>)   <span class="cm"># começa com Jo</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE email LIKE '%@gmail%'"</span>) <span class="cm"># contém @gmail</span>
+
+<span class="cm"># IS NULL / IS NOT NULL</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE telefone IS NULL"</span>)
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE telefone IS NOT NULL"</span>)</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">📊</span> Funções de agregação</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># COUNT, SUM, AVG, MIN, MAX</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT COUNT(*) FROM usuarios"</span>)
+total = cursor.<span class="fn">fetchone</span>()[<span class="num">0</span>]
+
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT AVG(idade), MIN(idade), MAX(idade) FROM usuarios"</span>)
+media, minimo, maximo = cursor.<span class="fn">fetchone</span>()
+
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT SUM(saldo) FROM usuarios WHERE ativo = 1"</span>)
+total_saldo = cursor.<span class="fn">fetchone</span>()[<span class="num">0</span>]
+
+<span class="cm"># GROUP BY — agrupar resultados</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    SELECT cidade, COUNT(*) as total, AVG(idade) as media_idade
+    FROM usuarios
+    GROUP BY cidade
+    HAVING COUNT(*) > 2
+    ORDER BY total DESC
+"""</span>)
+<span class="kw">for</span> linha <span class="kw">in</span> cursor.<span class="fn">fetchall</span>():
+    cidade, total, media = linha
+    <span class="fn">print</span>(<span class="str">f"{cidade}: {total} usuários, média {media:.1f} anos"</span>)</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔗</span> JOIN — unir tabelas</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># INNER JOIN — só linhas com correspondência em ambas</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    SELECT u.nome, u.email, p.produto, p.valor
+    FROM usuarios u
+    INNER JOIN pedidos p ON u.id = p.usuario_id
+    WHERE p.valor > 100
+    ORDER BY p.valor DESC
+"""</span>)
+
+<span class="cm"># LEFT JOIN — todos usuários, mesmo sem pedido</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    SELECT u.nome, COUNT(p.id) as total_pedidos
+    FROM usuarios u
+    LEFT JOIN pedidos p ON u.id = p.usuario_id
+    GROUP BY u.id, u.nome
+"""</span>)
+<span class="kw">for</span> linha <span class="kw">in</span> cursor.<span class="fn">fetchall</span>():
+    <span class="fn">print</span>(<span class="str">f"{linha[0]}: {linha[1]} pedido(s)"</span>)</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">⚡</span> Subqueries e expressões úteis</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># Subquery — usuários com mais pedidos que a média</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    SELECT nome FROM usuarios
+    WHERE id IN (
+        SELECT usuario_id
+        FROM pedidos
+        GROUP BY usuario_id
+        HAVING COUNT(*) > (SELECT AVG(qtd) FROM
+            (SELECT COUNT(*) as qtd FROM pedidos GROUP BY usuario_id))
+    )
+"""</span>)
+
+<span class="cm"># COALESCE — valor padrão para NULL</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT nome, COALESCE(telefone, 'Não informado') FROM usuarios"</span>)
+
+<span class="cm"># CASE WHEN — condicionais no SQL</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    SELECT nome, idade,
+        CASE
+            WHEN idade < 18 THEN 'Menor'
+            WHEN idade < 60 THEN 'Adulto'
+            ELSE 'Idoso'
+        END as faixa_etaria
+    FROM usuarios
+"""</span>)
+
+<span class="cm"># date('now') — data atual no SQLite</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    SELECT * FROM pedidos
+    WHERE data >= date('now', '-30 days')
+"""</span>)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- AVANÇADO -->
+    <section id="avancado" class="section">
+      <h2 class="section-heading">Recursos Avançados</h2>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">💾</span> Transactions — controle de transações</div>
+        <div class="alert info"><span class="alert-icon">ℹ️</span> Uma transação agrupa operações: ou todas funcionam ou nenhuma é salva (atomicidade).</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3
+
+conn = sqlite3.<span class="fn">connect</span>(<span class="str">"banco.db"</span>)
+cursor = conn.<span class="fn">cursor</span>()
+
+<span class="kw">try</span>:
+    <span class="cm"># Início da transação (automático no sqlite3)</span>
+    cursor.<span class="fn">execute</span>(<span class="str">"UPDATE contas SET saldo = saldo - ? WHERE id = ?"</span>, (<span class="num">500</span>, <span class="num">1</span>))
+    cursor.<span class="fn">execute</span>(<span class="str">"UPDATE contas SET saldo = saldo + ? WHERE id = ?"</span>, (<span class="num">500</span>, <span class="num">2</span>))
+
+    <span class="cm"># Verificar saldo suficiente antes de confirmar</span>
+    cursor.<span class="fn">execute</span>(<span class="str">"SELECT saldo FROM contas WHERE id = ?"</span>, (<span class="num">1</span>,))
+    saldo = cursor.<span class="fn">fetchone</span>()[<span class="num">0</span>]
+    <span class="kw">if</span> saldo < <span class="num">0</span>:
+        <span class="kw">raise</span> <span class="cls">ValueError</span>(<span class="str">"Saldo insuficiente!"</span>)
+
+    conn.<span class="fn">commit</span>()  <span class="cm"># ✅ Confirma tudo</span>
+    <span class="fn">print</span>(<span class="str">"Transferência realizada!"</span>)
+
+<span class="kw">except Exception as</span> e:
+    conn.<span class="fn">rollback</span>()  <span class="cm"># ❌ Desfaz tudo</span>
+    <span class="fn">print</span>(<span class="str">f"Erro: {e} — operação desfeita!"</span>)
+<span class="kw">finally</span>:
+    conn.<span class="fn">close</span>()</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🚀</span> Índices — acelerar consultas</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># Criar índice em campo frequentemente buscado</span>
+cursor.<span class="fn">execute</span>(<span class="str">"CREATE INDEX IF NOT EXISTS idx_email ON usuarios(email)"</span>)
+cursor.<span class="fn">execute</span>(<span class="str">"CREATE INDEX IF NOT EXISTS idx_nome ON usuarios(nome)"</span>)
+
+<span class="cm"># Índice composto (múltiplos campos)</span>
+cursor.<span class="fn">execute</span>(<span class="str">"CREATE INDEX IF NOT EXISTS idx_cidade_ativo ON usuarios(cidade, ativo)"</span>)
+
+<span class="cm"># Índice único (garante unicidade também)</span>
+cursor.<span class="fn">execute</span>(<span class="str">"CREATE UNIQUE INDEX IF NOT EXISTS idx_email_unico ON usuarios(email)"</span>)
+
+<span class="cm"># Listar índices</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT name FROM sqlite_master WHERE type='index'"</span>)
+<span class="kw">for</span> idx <span class="kw">in</span> cursor.<span class="fn">fetchall</span>():
+    <span class="fn">print</span>(idx[<span class="num">0</span>])
+
+<span class="cm"># Remover índice</span>
+cursor.<span class="fn">execute</span>(<span class="str">"DROP INDEX IF EXISTS idx_email"</span>)
+conn.<span class="fn">commit</span>()</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">👁️</span> Views — consultas salvas</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># Criar view (consulta reutilizável)</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    CREATE VIEW IF NOT EXISTS view_usuarios_ativos AS
+    SELECT id, nome, email, idade
+    FROM usuarios
+    WHERE ativo = 1
+    ORDER BY nome
+"""</span>)
+conn.<span class="fn">commit</span>()
+
+<span class="cm"># Usar a view como se fosse uma tabela</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM view_usuarios_ativos WHERE idade > 25"</span>)
+<span class="kw">for</span> linha <span class="kw">in</span> cursor.<span class="fn">fetchall</span>():
+    <span class="fn">print</span>(linha)
+
+<span class="cm"># Remover view</span>
+cursor.<span class="fn">execute</span>(<span class="str">"DROP VIEW IF EXISTS view_usuarios_ativos"</span>)</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">⚙️</span> PRAGMA — configurações do banco</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># Ver/setar journal mode (WAL é mais rápido para leituras)</span>
+cursor.<span class="fn">execute</span>(<span class="str">"PRAGMA journal_mode=WAL"</span>)
+
+<span class="cm"># Ver tamanho das páginas do banco</span>
+cursor.<span class="fn">execute</span>(<span class="str">"PRAGMA page_size"</span>)
+<span class="fn">print</span>(cursor.<span class="fn">fetchone</span>())
+
+<span class="cm"># Ver integridade do banco</span>
+cursor.<span class="fn">execute</span>(<span class="str">"PRAGMA integrity_check"</span>)
+resultado = cursor.<span class="fn">fetchone</span>()[<span class="num">0</span>]
+<span class="fn">print</span>(<span class="str">"OK"</span> <span class="kw">if</span> resultado == <span class="str">"ok"</span> <span class="kw">else</span> resultado)
+
+<span class="cm"># Compactar banco (recuperar espaço após deletes)</span>
+cursor.<span class="fn">execute</span>(<span class="str">"VACUUM"</span>)
+
+<span class="cm"># Ver versão do schema</span>
+cursor.<span class="fn">execute</span>(<span class="str">"PRAGMA user_version"</span>)
+
+<span class="cm"># Estatísticas de cache</span>
+cursor.<span class="fn">execute</span>(<span class="str">"PRAGMA cache_size = 10000"</span>)  <span class="cm"># 10 mil páginas em cache</span></code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">📤</span> Exportar e importar dados</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3, json, csv
+
+conn = sqlite3.<span class="fn">connect</span>(<span class="str">"banco.db"</span>)
+cursor = conn.<span class="fn">cursor</span>()
+
+<span class="cm"># Exportar para CSV</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios"</span>)
+<span class="kw">with</span> <span class="fn">open</span>(<span class="str">"usuarios.csv"</span>, <span class="str">"w"</span>, newline=<span class="str">""</span>, encoding=<span class="str">"utf-8"</span>) <span class="kw">as</span> f:
+    writer = csv.<span class="fn">writer</span>(f)
+    writer.<span class="fn">writerow</span>([d[<span class="num">0</span>] <span class="kw">for</span> d <span class="kw">in</span> cursor.description])  <span class="cm"># header</span>
+    writer.<span class="fn">writerows</span>(cursor.<span class="fn">fetchall</span>())
+
+<span class="cm"># Exportar para JSON</span>
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios"</span>)
+colunas = [d[<span class="num">0</span>] <span class="kw">for</span> d <span class="kw">in</span> cursor.description]
+dados = [<span class="fn">dict</span>(<span class="fn">zip</span>(colunas, linha)) <span class="kw">for</span> linha <span class="kw">in</span> cursor.<span class="fn">fetchall</span>()]
+<span class="kw">with</span> <span class="fn">open</span>(<span class="str">"usuarios.json"</span>, <span class="str">"w"</span>, encoding=<span class="str">"utf-8"</span>) <span class="kw">as</span> f:
+    json.<span class="fn">dump</span>(dados, f, ensure_ascii=<span class="tp">False</span>, indent=<span class="num">2</span>)
+
+<span class="cm"># Importar CSV para o banco</span>
+<span class="kw">with</span> <span class="fn">open</span>(<span class="str">"usuarios.csv"</span>, encoding=<span class="str">"utf-8"</span>) <span class="kw">as</span> f:
+    reader = csv.<span class="fn">DictReader</span>(f)
+    <span class="kw">for</span> linha <span class="kw">in</span> reader:
+        cursor.<span class="fn">execute</span>(
+            <span class="str">"INSERT OR IGNORE INTO usuarios (nome, email) VALUES (?, ?)"</span>,
+            (linha[<span class="str">"nome"</span>], linha[<span class="str">"email"</span>])
+        )
+conn.<span class="fn">commit</span>()
+conn.<span class="fn">close</span>()</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔄</span> Row Factory — retornar como dicionário</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3
+
+conn = sqlite3.<span class="fn">connect</span>(<span class="str">"banco.db"</span>)
+conn.row_factory = sqlite3.Row  <span class="cm"># retorna linhas como objeto Row</span>
+cursor = conn.<span class="fn">cursor</span>()
+
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios WHERE id = ?"</span>, (<span class="num">1</span>,))
+usuario = cursor.<span class="fn">fetchone</span>()
+
+<span class="cm"># Acesso por nome de coluna (como dicionário)</span>
+<span class="fn">print</span>(usuario[<span class="str">"nome"</span>])
+<span class="fn">print</span>(usuario[<span class="str">"email"</span>])
+
+<span class="cm"># Converter para dicionário real</span>
+usuario_dict = <span class="fn">dict</span>(usuario)
+<span class="fn">print</span>(usuario_dict)
+
+<span class="cm"># Ou usar função customizada</span>
+<span class="kw">def</span> <span class="fn">dict_factory</span>(cursor, row):
+    <span class="kw">return</span> {d[<span class="num">0</span>]: row[i] <span class="kw">for</span> i, d <span class="kw">in</span> <span class="fn">enumerate</span>(cursor.description)}
+
+conn.row_factory = dict_factory
+cursor = conn.<span class="fn">cursor</span>()
+cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM usuarios"</span>)
+<span class="kw">for</span> u <span class="kw">in</span> cursor.<span class="fn">fetchall</span>():
+    <span class="fn">print</span>(u[<span class="str">"nome"</span>], u[<span class="str">"email"</span>])  <span class="cm"># dicionário direto</span></code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ERROS -->
+    <section id="erros" class="section">
+      <h2 class="section-heading">Tratamento de Erros</h2>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🛡️</span> Hierarquia de exceções do sqlite3</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Exceção</th><th>Quando ocorre</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tag red">sqlite3.Error</span></td><td>Exceção base — pega todos os erros do sqlite3</td></tr>
+              <tr><td><span class="tag orange">sqlite3.DatabaseError</span></td><td>Banco corrompido ou arquivo inválido</td></tr>
+              <tr><td><span class="tag orange">sqlite3.IntegrityError</span></td><td>Violação de UNIQUE, NOT NULL, FOREIGN KEY</td></tr>
+              <tr><td><span class="tag orange">sqlite3.OperationalError</span></td><td>Banco bloqueado, tabela não existe, SQL inválido</td></tr>
+              <tr><td><span class="tag orange">sqlite3.ProgrammingError</span></td><td>Erro no código Python (parâmetros errados)</td></tr>
+              <tr><td><span class="tag blue">sqlite3.InterfaceError</span></td><td>Problema na interface com o banco</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔒</span> Tratamento completo de erros</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3
+
+<span class="kw">def</span> <span class="fn">inserir_usuario</span>(nome, email, idade):
+    <span class="kw">try</span>:
+        conn = sqlite3.<span class="fn">connect</span>(<span class="str">"banco.db"</span>)
+        cursor = conn.<span class="fn">cursor</span>()
+
+        cursor.<span class="fn">execute</span>(
+            <span class="str">"INSERT INTO usuarios (nome, email, idade) VALUES (?, ?, ?)"</span>,
+            (nome, email, idade)
+        )
+        conn.<span class="fn">commit</span>()
+        <span class="fn">print</span>(<span class="str">f"✅ Usuário '{nome}' inserido com ID {cursor.lastrowid}"</span>)
+        <span class="kw">return True</span>
+
+    <span class="kw">except</span> sqlite3.<span class="cls">IntegrityError</span> <span class="kw">as</span> e:
+        <span class="fn">print</span>(<span class="str">f"❌ Erro de integridade: {e}"</span>)
+        <span class="fn">print</span>(<span class="str">"   Email já existe ou campo obrigatório vazio."</span>)
+        <span class="kw">return False</span>
+
+    <span class="kw">except</span> sqlite3.<span class="cls">OperationalError</span> <span class="kw">as</span> e:
+        <span class="fn">print</span>(<span class="str">f"❌ Erro operacional: {e}"</span>)
+        <span class="fn">print</span>(<span class="str">"   Tabela pode não existir ou banco bloqueado."</span>)
+        <span class="kw">return False</span>
+
+    <span class="kw">except</span> sqlite3.<span class="cls">Error</span> <span class="kw">as</span> e:
+        <span class="fn">print</span>(<span class="str">f"❌ Erro SQLite: {e}"</span>)
+        <span class="kw">return False</span>
+
+    <span class="kw">finally</span>:
+        <span class="kw">if</span> conn:
+            conn.<span class="fn">close</span>()  <span class="cm"># sempre fecha, mesmo com erro</span>
+
+<span class="cm"># Testando</span>
+<span class="fn">inserir_usuario</span>(<span class="str">"João"</span>, <span class="str">"joao@email.com"</span>, <span class="num">28</span>)
+<span class="fn">inserir_usuario</span>(<span class="str">"João"</span>, <span class="str">"joao@email.com"</span>, <span class="num">28</span>)  <span class="cm"># vai dar IntegrityError</span></code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🔁</span> INSERT OR — formas de lidar com conflito</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="cm"># INSERT OR IGNORE — ignora se já existir</span>
+cursor.<span class="fn">execute</span>(
+    <span class="str">"INSERT OR IGNORE INTO usuarios (nome, email) VALUES (?, ?)"</span>,
+    (<span class="str">"João"</span>, <span class="str">"joao@email.com"</span>)
+)
+
+<span class="cm"># INSERT OR REPLACE — substitui se já existir</span>
+cursor.<span class="fn">execute</span>(
+    <span class="str">"INSERT OR REPLACE INTO usuarios (id, nome, email) VALUES (?, ?, ?)"</span>,
+    (<span class="num">1</span>, <span class="str">"João Atualizado"</span>, <span class="str">"joao@email.com"</span>)
+)
+
+<span class="cm"># UPSERT (SQLite 3.24+) — INSERT com ON CONFLICT</span>
+cursor.<span class="fn">execute</span>(<span class="str">"""
+    INSERT INTO usuarios (nome, email, idade)
+    VALUES (?, ?, ?)
+    ON CONFLICT(email) DO UPDATE SET
+        nome = excluded.nome,
+        idade = excluded.idade
+"""</span>, (<span class="str">"João Novo"</span>, <span class="str">"joao@email.com"</span>, <span class="num">29</span>))
+
+conn.<span class="fn">commit</span>()</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROJETO -->
+    <section id="projeto" class="section">
+      <h2 class="section-heading">Projeto Completo — Sistema de Notas</h2>
+      <div class="alert success"><span class="alert-icon">🎯</span> Um sistema completo de cadastro de alunos e notas usando tudo que aprendemos.</div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">🏗️</span> Estrutura do projeto</div>
+        <div class="code-wrap">
+          <div class="code-header"><span class="code-lang">python</span><button class="copy-btn" onclick="copyCode(this)">copiar</button></div>
+          <pre><code><span class="kw">import</span> sqlite3
+<span class="kw">from</span> datetime <span class="kw">import</span> datetime
+
+DB_PATH = <span class="str">"escola.db"</span>
+
+<span class="cm"># ── SETUP ──────────────────────────────────────</span>
+<span class="kw">def</span> <span class="fn">iniciar_banco</span>():
+    conn = sqlite3.<span class="fn">connect</span>(DB_PATH)
+    conn.<span class="fn">execute</span>(<span class="str">"PRAGMA foreign_keys = ON"</span>)
+    conn.<span class="fn">executescript</span>(<span class="str">"""
+        CREATE TABLE IF NOT EXISTS alunos (
+            id      INTEGER PRIMARY KEY AUTOINCREMENT,
+            nome    TEXT    NOT NULL,
+            email   TEXT    UNIQUE NOT NULL,
+            turma   TEXT    NOT NULL,
+            ativo   INTEGER DEFAULT 1
+        );
+        CREATE TABLE IF NOT EXISTS notas (
+            id        INTEGER PRIMARY KEY AUTOINCREMENT,
+            aluno_id  INTEGER NOT NULL,
+            materia   TEXT    NOT NULL,
+            nota      REAL    NOT NULL CHECK(nota BETWEEN 0 AND 10),
+            data      TEXT    DEFAULT (date('now')),
+            FOREIGN KEY(aluno_id) REFERENCES alunos(id) ON DELETE CASCADE
+        );
+        CREATE VIEW IF NOT EXISTS media_alunos AS
+            SELECT a.id, a.nome, a.turma,
+                   ROUND(AVG(n.nota), 2) as media,
+                   COUNT(n.id) as total_notas
+            FROM alunos a
+            LEFT JOIN notas n ON a.id = n.aluno_id
+            WHERE a.ativo = 1
+            GROUP BY a.id;
+    """</span>)
+    conn.<span class="fn">commit</span>()
+    <span class="kw">return</span> conn
+
+<span class="cm"># ── ALUNOS ─────────────────────────────────────</span>
+<span class="kw">def</span> <span class="fn">cadastrar_aluno</span>(conn):
+    nome  = <span class="fn">input</span>(<span class="str">"Nome do aluno: "</span>).<span class="fn">strip</span>()
+    email = <span class="fn">input</span>(<span class="str">"Email: "</span>).<span class="fn">strip</span>()
+    turma = <span class="fn">input</span>(<span class="str">"Turma (ex: 3A): "</span>).<span class="fn">strip</span>()
+    <span class="kw">try</span>:
+        conn.<span class="fn">execute</span>(
+            <span class="str">"INSERT INTO alunos (nome,email,turma) VALUES(?,?,?)"</span>,
+            (nome, email, turma)
+        )
+        conn.<span class="fn">commit</span>()
+        <span class="fn">print</span>(<span class="str">f"✅ Aluno '{nome}' cadastrado!"</span>)
+    <span class="kw">except</span> sqlite3.<span class="cls">IntegrityError</span>:
+        <span class="fn">print</span>(<span class="str">"❌ Email já cadastrado!"</span>)
+
+<span class="cm"># ── NOTAS ──────────────────────────────────────</span>
+<span class="kw">def</span> <span class="fn">lancar_nota</span>(conn):
+    cursor = conn.<span class="fn">cursor</span>()
+    cursor.<span class="fn">execute</span>(<span class="str">"SELECT id, nome, turma FROM alunos WHERE ativo=1"</span>)
+    alunos = cursor.<span class="fn">fetchall</span>()
+    <span class="kw">if not</span> alunos:
+        <span class="fn">print</span>(<span class="str">"Nenhum aluno cadastrado."</span>); <span class="kw">return</span>
+
+    <span class="fn">print</span>(<span class="str">"\nAlunos disponíveis:"</span>)
+    <span class="kw">for</span> a <span class="kw">in</span> alunos:
+        <span class="fn">print</span>(<span class="str">f"  [{a[0]}] {a[1]} — Turma {a[2]}"</span>)
+
+    <span class="kw">try</span>:
+        aluno_id = <span class="fn">int</span>(<span class="fn">input</span>(<span class="str">"ID do aluno: "</span>))
+        materia  = <span class="fn">input</span>(<span class="str">"Matéria: "</span>)
+        nota     = <span class="fn">float</span>(<span class="fn">input</span>(<span class="str">"Nota (0-10): "</span>))
+    <span class="kw">except</span> <span class="cls">ValueError</span>:
+        <span class="fn">print</span>(<span class="str">"❌ Entrada inválida!"</span>); <span class="kw">return</span>
+
+    <span class="kw">try</span>:
+        conn.<span class="fn">execute</span>(
+            <span class="str">"INSERT INTO notas (aluno_id,materia,nota) VALUES(?,?,?)"</span>,
+            (aluno_id, materia, nota)
+        )
+        conn.<span class="fn">commit</span>()
+        <span class="fn">print</span>(<span class="str">f"✅ Nota {nota} em {materia} registrada!"</span>)
+    <span class="kw">except</span> sqlite3.<span class="cls">IntegrityError</span> <span class="kw">as</span> e:
+        <span class="fn">print</span>(<span class="str">f"❌ Erro: {e}"</span>)
+
+<span class="cm"># ── RELATÓRIO ──────────────────────────────────</span>
+<span class="kw">def</span> <span class="fn">relatorio</span>(conn):
+    cursor = conn.<span class="fn">cursor</span>()
+    <span class="fn">print</span>(<span class="str">"\n📊 RELATÓRIO DE MÉDIAS"</span>)
+    <span class="fn">print</span>(<span class="str">"-" * 45</span>)
+    cursor.<span class="fn">execute</span>(<span class="str">"SELECT * FROM media_alunos ORDER BY media DESC"</span>)
+    <span class="kw">for</span> linha <span class="kw">in</span> cursor.<span class="fn">fetchall</span>():
+        id_, nome, turma, media, qtd = linha
+        status = <span class="str">"✅"</span> <span class="kw">if</span> (media <span class="kw">or</span> <span class="num">0</span>) >= <span class="num">6</span> <span class="kw">else</span> <span class="str">"❌"</span>
+        media_str = <span class="str">f"{media:.1f}"</span> <span class="kw">if</span> media <span class="kw">else</span> <span class="str">"—"</span>
+        <span class="fn">print</span>(<span class="str">f"{status} {nome} [{turma}] — Média: {media_str} ({qtd} nota(s))"</span>)
+
+<span class="cm"># ── MENU PRINCIPAL ─────────────────────────────</span>
+<span class="kw">def</span> <span class="fn">main</span>():
+    conn = <span class="fn">iniciar_banco</span>()
+    <span class="kw">while True</span>:
+        <span class="fn">print</span>(<span class="str">"\n🏫 SISTEMA ESCOLAR"</span>)
+        <span class="fn">print</span>(<span class="str">"1. Cadastrar aluno"</span>)
+        <span class="fn">print</span>(<span class="str">"2. Lançar nota"</span>)
+        <span class="fn">print</span>(<span class="str">"3. Ver relatório"</span>)
+        <span class="fn">print</span>(<span class="str">"0. Sair"</span>)
+        op = <span class="fn">input</span>(<span class="str">"Opção: "</span>)
+        <span class="kw">if</span>   op == <span class="str">"1"</span>: <span class="fn">cadastrar_aluno</span>(conn)
+        <span class="kw">elif</span> op == <span class="str">"2"</span>: <span class="fn">lancar_nota</span>(conn)
+        <span class="kw">elif</span> op == <span class="str">"3"</span>: <span class="fn">relatorio</span>(conn)
+        <span class="kw">elif</span> op == <span class="str">"0"</span>: conn.<span class="fn">close</span>(); <span class="kw">break</span>
+
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    <span class="fn">main</span>()</code></pre>
+        </div>
+      </div>
+
+      <div class="content-block">
+        <div class="block-title"><span class="icon">📋</span> Resumo dos comandos essenciais</div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Comando</th><th>O que faz</th></tr></thead>
+            <tbody>
+              <tr><td><span class="ic">sqlite3.connect("banco.db")</span></td><td>Conecta/cria banco</td></tr>
+              <tr><td><span class="ic">conn.cursor()</span></td><td>Cria cursor para executar SQL</td></tr>
+              <tr><td><span class="ic">cursor.execute(sql, params)</span></td><td>Executa um comando SQL</td></tr>
+              <tr><td><span class="ic">cursor.executemany(sql, lista)</span></td><td>Executa para múltiplos registros</td></tr>
+              <tr><td><span class="ic">cursor.executescript(sqls)</span></td><td>Executa múltiplos SQLs de uma vez</td></tr>
+              <tr><td><span class="ic">cursor.fetchone()</span></td><td>Retorna a próxima linha</td></tr>
+              <tr><td><span class="ic">cursor.fetchall()</span></td><td>Retorna todas as linhas</td></tr>
+              <tr><td><span class="ic">cursor.fetchmany(n)</span></td><td>Retorna n linhas por vez</td></tr>
+              <tr><td><span class="ic">cursor.lastrowid</span></td><td>ID do último registro inserido</td></tr>
+              <tr><td><span class="ic">cursor.rowcount</span></td><td>Linhas afetadas pelo último comando</td></tr>
+              <tr><td><span class="ic">conn.commit()</span></td><td>Confirma as alterações</td></tr>
+              <tr><td><span class="ic">conn.rollback()</span></td><td>Desfaz as alterações</td></tr>
+              <tr><td><span class="ic">conn.close()</span></td><td>Fecha a conexão</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  document.querySelectorAll('.sidebar-item').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.sidebar-item').forEach(b => {
+    if (b.getAttribute('onclick') && b.getAttribute('onclick').includes("'"+id+"'")) b.classList.add('active');
+  });
+}
+
+function copyCode(btn) {
+  const pre = btn.closest('.code-wrap').querySelector('pre');
+  const text = pre.innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = 'copiado!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'copiar'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+</script>
+</body>
+</html>
